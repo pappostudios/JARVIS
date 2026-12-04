@@ -1013,7 +1013,7 @@ function checkReminders() {
 setInterval(checkReminders, 30000);
 
 /* ───────────────────────── settings ───────────────────────── */
-const SETTING_FIELDS = ["agents_lead_model", "agents_max_parallel", "agents_approval_timeout", "claude_path", "live_model", "end_phrases", "wake_word", "wake_sensitivity", "pc_control", "model_strict", "daily_request_limit", "live_interrupt", "model", "thinking", "user_name", "address_as", "about_me", "work_start", "work_end", "voice_engine", "gemini_voice", "edge_voice", "auto_speak", "require_confirmation"];
+const SETTING_FIELDS = ["agents_voice", "agents_lead_model", "agents_max_parallel", "agents_approval_timeout", "claude_path", "live_model", "end_phrases", "wake_word", "wake_sensitivity", "pc_control", "model_strict", "daily_request_limit", "live_interrupt", "model", "thinking", "user_name", "address_as", "about_me", "work_start", "work_end", "voice_engine", "gemini_voice", "edge_voice", "auto_speak", "require_confirmation"];
 
 /* ───────────────────────── settings tabs & search ───────────────────────── */
 const SET_TABS = [["accounts", "Accounts"], ["you", "You"], ["ai", "AI"], ["voice", "Voice"], ["auto", "Automation"], ["system", "System"]];

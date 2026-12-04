@@ -84,7 +84,7 @@ def _declarations() -> list[types.FunctionDeclaration]:
         client = agent.jarvis._ensure_client()
         _live_decls = [types.FunctionDeclaration.from_callable(client=client._api_client, callable=f)
                        for f in tools.TOOL_FUNCS]
-    return _live_decls
+    return tools.offered(_live_decls)
 
 
 def _recent_conversation() -> str:

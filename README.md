@@ -269,6 +269,8 @@ your PC, don't worry — JARVIS removes it when starting agents so nothing is bi
 
 ### Using it
 
+- **Voice or panel:** with *Control agents by voice & chat* on (Settings → AI), you can brief and approve agents by
+  talking to JARVIS. Turn it off to save ~1,200 Gemini tokens per message and use the Agents panel only.
 - **Assign work:** “Jarvis, get the agents to fix the checkout bug in Shop and add a test for it” — or **+ Assign**
   in the Agents panel (or 🤖 *Put agents on it* in a project's details). Leave *Who* on *Lead + team* and *Model* on
   *Let the lead decide*.
@@ -312,6 +314,7 @@ your recent conversation (roughly 5,000–10,000 tokens). Lookups add a request 
 | **Settings → AI → Brain: a Flash-Lite model** for everyday use | Fastest and cheapest; keep the bigger model for heavy planning |
 | **Clear the conversation now and then** (Settings → System) | Recent history is re-sent with every request; a long chat makes every message heavier |
 | **Ask specific questions** — *"any emails from Dana today?"* rather than *"summarise my inbox"* | Fewer emails read = far fewer tokens |
+| **Not using Claude agents by voice?** Settings → AI → Claude agents → untick *Control agents by voice & chat* | Removes the agent abilities from every request (~1,200 tokens each); the Agents panel still works |
 | **Set a daily limit** (Settings → AI → Usage limit) | Hard stop so a busy day can't run away with your quota or bill |
 
 What each action costs, roughly:

@@ -148,6 +148,19 @@ TOOL_FUNCS: list[Callable[..., Any]] = [
     confirm_action, cancel_action,
 ]
 TOOLS: dict[str, Callable[..., Any]] = {f.__name__: f for f in TOOL_FUNCS}
+AGENT_TOOL_NAMES = {f.__name__ for f in ca.GEMINI_TOOLS}
+
+
+def agents_by_voice() -> bool:
+    """Settings → AI → Claude agents → "Control agents by voice & chat". Off = Gemini never sees the agent tools."""
+    return db.get_setting("agents_voice").lower() != "false"
+
+
+def offered(names_or_decls: list) -> list:
+    """Filter tool declarations down to the ones currently switched on."""
+    if agents_by_voice():
+        return names_or_decls
+    return [d for d in names_or_decls if getattr(d, "name", d) not in AGENT_TOOL_NAMES]
 
 # Friendly labels for the dashboard's live status line.
 STATUS_LABELS = {
@@ -187,7 +200,7 @@ def call_tool(name: str, args: Optional[dict], approved: bool = False) -> dict:
     approved=True skips the approval gate (used for the user's own routines)."""
     args = dict(args or {})
     fn = TOOLS.get(name)
-    if fn is None:
+    if fn is None or (name in AGENT_TOOL_NAMES and not agents_by_voice()):
         return {"error": f"Unknown tool {name}"}
     try:
         if not approved and _needs_confirmation(name, args):
