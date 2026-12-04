@@ -74,4 +74,9 @@ DEFAULT_SETTINGS = {
     "daily_request_limit": "0",   # max Gemini requests per day (0 = no limit); Live calls not counted
     "thinking": "fast",           # fast | balanced | deep — how long Gemini reasons before answering
     "about_me": "",               # free text: role, company, preferences
+    # Claude agents (Claude Code on your own Claude subscription)
+    "agents_lead_model": "opus",      # model of the supervising lead agent: opus | sonnet | haiku | fable
+    "agents_max_parallel": "3",       # how many agent runs may work at the same time
+    "agents_approval_timeout": "30",  # minutes an agent waits for your OK before skipping that step
+    "claude_path": "",                # optional: full path to claude.exe if JARVIS can't find it
 }

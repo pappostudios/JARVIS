@@ -7,7 +7,7 @@ import traceback
 from datetime import date, datetime
 from typing import Any, Callable, Optional
 
-from . import config, db, google_services as g, pc_control as pc, projects as p, routines as rt, web
+from . import claude_agents as ca, config, db, google_services as g, pc_control as pc, projects as p, routines as rt, web
 
 
 # ── time tool ─────────────────────────────────────────────────
@@ -140,6 +140,8 @@ TOOL_FUNCS: list[Callable[..., Any]] = [
     pc.list_windows, pc.minimize_windows, pc.close_windows, pc.maximize_window, pc.focus_window,
     # routines
     rt.create_routine, rt.list_routines, rt.delete_routine, rt.run_routine,
+    # Claude coding agents
+    *ca.GEMINI_TOOLS,
     # memory
     p.remember, p.list_memories, p.forget,
     # approvals
@@ -164,6 +166,9 @@ STATUS_LABELS = {
     "update_project": "Updating project", "log_progress": "Logging progress", "add_task": "Updating to-do list",
     "list_tasks": "Checking to-do list", "prioritized_tasks": "Prioritising", "update_task": "Updating to-do list", "complete_task": "Ticking it off",
     "confirm_action": "Executing", "get_current_time": "Checking the time",
+    "agents_overview": "Checking on the agents", "assign_agent_work": "Dispatching agents",
+    "manage_agent_run": "Checking the agent", "manage_agent_team": "Updating the agent team",
+    "set_project_workspace": "Linking project folder", "answer_agent_approval": "Passing on your answer",
 }
 
 
@@ -197,7 +202,7 @@ def call_tool(name: str, args: Optional[dict], approved: bool = False) -> dict:
             }
         result = fn(**args)
         return {"result": _jsonable(result)}
-    except (g.GoogleNotConnected, pc.PCControlOff) as e:
+    except (g.GoogleNotConnected, pc.PCControlOff, ValueError) as e:
         return {"error": str(e)}
     except TypeError as e:
         return {"error": f"Bad arguments for {name}: {e}"}

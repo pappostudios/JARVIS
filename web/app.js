@@ -983,7 +983,8 @@ async function openProject(id) {
     <div class="bar"><i style="width:${p.progress_percent}%"></i></div></div>
     <section><h3>Tasks</h3>${p.tasks.map((t) => `<div class="proj-detail-task">${t.status === "done" ? "✓" : "○"} ${esc(t.title)}${t.due_date ? ` <span class="muted">· ${t.due_date}</span>` : ""}</div>`).join("") || '<p class="muted">No tasks.</p>'}</section>
     <section><h3>Progress log</h3>${p.progress_log.map((l) => `<div class="proj-log">${l.created_at.slice(0, 10)} — ${esc(l.note)}</div>`).join("") || '<p class="muted">No updates yet.</p>'}</section>
-    <div class="row"><button type="button" class="btn" id="pAsk">Ask JARVIS for next steps</button></div>`);
+    <div class="row"><button type="button" class="btn" id="pAsk">Ask JARVIS for next steps</button><button type="button" class="btn primary" id="pAgents">🤖 Put agents on it</button></div>`);
+  $("#pAgents").onclick = () => window.openAssign && window.openAssign(p.id);
   $("#projectForm").onsubmit = (e) => e.preventDefault();
   $("#pAsk").onclick = () => { $("#projectModal").classList.add("hidden"); setTab("assistant"); send(`Review my project "${p.name}" and tell me the next steps and what to focus on this week.`); };
 }
@@ -1012,7 +1013,7 @@ function checkReminders() {
 setInterval(checkReminders, 30000);
 
 /* ───────────────────────── settings ───────────────────────── */
-const SETTING_FIELDS = ["live_model", "end_phrases", "wake_word", "wake_sensitivity", "pc_control", "model_strict", "daily_request_limit", "live_interrupt", "model", "thinking", "user_name", "address_as", "about_me", "work_start", "work_end", "voice_engine", "gemini_voice", "edge_voice", "auto_speak", "require_confirmation"];
+const SETTING_FIELDS = ["agents_lead_model", "agents_max_parallel", "agents_approval_timeout", "claude_path", "live_model", "end_phrases", "wake_word", "wake_sensitivity", "pc_control", "model_strict", "daily_request_limit", "live_interrupt", "model", "thinking", "user_name", "address_as", "about_me", "work_start", "work_end", "voice_engine", "gemini_voice", "edge_voice", "auto_speak", "require_confirmation"];
 
 /* ───────────────────────── settings tabs & search ───────────────────────── */
 const SET_TABS = [["accounts", "Accounts"], ["you", "You"], ["ai", "AI"], ["voice", "Voice"], ["auto", "Automation"], ["system", "System"]];
@@ -1307,6 +1308,7 @@ function setTab(tab) {
   $$("#tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   $$(".layout [data-tab]").forEach((el) => el.classList.toggle("m-hide", !el.dataset.tab.split(" ").includes(tab)));
   if (tab === "assistant") chatEl.scrollTop = chatEl.scrollHeight;
+  if (tab === "agents" && window.loadAgents) window.loadAgents();
 }
 $$("#tabbar button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
 setTab("assistant");
@@ -1333,6 +1335,7 @@ function connectEvents() {
   serverEvents = new EventSource("/api/events");
   serverEvents.onmessage = (e) => {
     let ev; try { ev = JSON.parse(e.data); } catch { return; }
+    if (ev.type && ev.type.startsWith("agent") && window.onAgentEvent) { window.onAgentEvent(ev); return; }
     if (ev.type === "wake" && isDesktop && !live.active) {
       chime(); setTab("assistant"); toast("“Hey JARVIS” — opening a call…");
       startLive();
@@ -1425,6 +1428,7 @@ async function boot() {
     addMessage("jarvis", `Good ${h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"}. JARVIS online — how may I help? Tap the microphone, hold Space, or type.`);
   }
   await refresh();
+  if (window.loadAgents) window.loadAgents();
   setTimeout(silentUpdateCheck, 5000);
   connectEvents(); loadWakeStatus();
   if (!state.pollStarted) { state.pollStarted = true; setInterval(() => document.visibilityState === "visible" && !state.offline && refresh(), 60000); }

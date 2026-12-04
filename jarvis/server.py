@@ -29,6 +29,9 @@ async def _startup() -> None:
 
     events.bind_loop(asyncio.get_running_loop())
     wakeword.apply()  # resume "Hey JARVIS" listening if it was switched on
+    from . import claude_agents
+
+    claude_agents.start_background()  # supervise Claude agent runs (queue, approvals, notes)
 
 # ── auth ──────────────────────────────────────────────────────
 _SECRET_FILE = config.DATA_DIR / "secret.key"
@@ -130,7 +133,7 @@ def open_url(body: OpenURLBody, request: Request):
     host = request.client.host if request.client else ""
     u = urlparse(body.url)
     if host not in ("127.0.0.1", "::1", "localhost") or u.scheme != "https" or not (
-        u.hostname or "").endswith(("google.com", "tailscale.com")):
+        u.hostname or "").endswith(("google.com", "tailscale.com", "claude.ai", "claude.com", "git-scm.com", "github.com")):
         raise HTTPException(400, "Not allowed")
     webbrowser.open(body.url)
     return {"ok": True}
@@ -396,6 +399,154 @@ def save_settings(values: dict[str, Any]):
     if "wake_word" in values:
         wakeword.apply()
     return out
+
+
+# ── Claude agents ─────────────────────────────────────────────
+def _agents_call(fn, *a, **kw):
+    try:
+        return fn(*a, **kw)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/agents")
+def agents_overview(refresh: int = 0):
+    from . import claude_agents as ca
+
+    if refresh:
+        ca.claude_status(refresh=True)
+    return ca.overview()
+
+
+class AgentRunBody(BaseModel):
+    project: str
+    task: str
+    agent: str = ""
+    model: str = ""
+    where: str = "local"
+
+
+@app.post("/api/agents/runs")
+def agents_start(body: AgentRunBody):
+    from . import claude_agents as ca
+
+    return _agents_call(ca.assign, body.project, body.task, body.agent, body.model, body.where)
+
+
+@app.get("/api/agents/runs/{run_id}")
+def agents_run(run_id: int):
+    from . import claude_agents as ca
+
+    return _agents_call(ca.run_details, run_id)
+
+
+class AgentMsgBody(BaseModel):
+    text: str
+
+
+@app.post("/api/agents/runs/{run_id}/message")
+def agents_message(run_id: int, body: AgentMsgBody):
+    from . import claude_agents as ca
+
+    return _agents_call(ca.follow_up, run_id, body.text)
+
+
+@app.post("/api/agents/runs/{run_id}/stop")
+def agents_stop(run_id: int):
+    from . import claude_agents as ca
+
+    return _agents_call(ca.stop, run_id)
+
+
+class AgentDecisionBody(BaseModel):
+    decision: str  # allow | always | deny
+    note: str = ""
+
+
+@app.post("/api/agents/approvals/{approval_id}")
+def agents_decide(approval_id: int, body: AgentDecisionBody):
+    from . import claude_agents as ca
+
+    return _agents_call(ca.decide, approval_id, body.decision, body.note)
+
+
+class AgentProfileBody(BaseModel):
+    name: str
+    description: str
+    instructions: str
+    tools: str = ""
+    model: str = ""
+
+
+@app.post("/api/agents/team")
+def agents_save(body: AgentProfileBody):
+    from . import claude_agents as ca
+
+    return _agents_call(ca.save_agent, body.name, body.description, body.instructions, body.tools, body.model)
+
+
+@app.delete("/api/agents/team/{name}")
+def agents_delete(name: str):
+    from . import claude_agents as ca
+
+    return {"deleted": ca.delete_agent(name)}
+
+
+class WorkspaceBody(BaseModel):
+    project: str
+    folder: str = ""
+    repo: str = ""
+    trust: str = ""
+    notes: str = ""
+
+
+@app.post("/api/agents/workspace")
+def agents_workspace(body: WorkspaceBody):
+    from . import claude_agents as ca
+
+    return _agents_call(ca.set_project_workspace, body.project, body.folder, body.repo, body.trust, body.notes)
+
+
+@app.delete("/api/agents/workspace/{project_id}/rules/{index}")
+def agents_forget_rule(project_id: int, index: int):
+    from . import claude_agents as ca
+
+    ca.forget_allow_rule(project_id, index)
+    return {"ok": True}
+
+
+@app.post("/api/agents/pick-folder")
+def agents_pick_folder(request: Request):
+    """Open a folder picker on the PC (desktop window only)."""
+    host = request.client.host if request.client else ""
+    if host not in ("127.0.0.1", "::1", "localhost"):
+        raise HTTPException(400, "The folder picker only works on the PC itself — type the path instead.")
+    import queue
+    import threading
+
+    q: queue.Queue = queue.Queue()
+
+    def pick() -> None:
+        try:
+            import tkinter
+            from tkinter import filedialog
+
+            root = tkinter.Tk()
+            root.withdraw()
+            root.attributes("-topmost", True)
+            q.put(filedialog.askdirectory(title="Choose the project folder for JARVIS's agents") or "")
+            root.destroy()
+        except Exception as e:  # noqa: BLE001
+            q.put(RuntimeError(str(e)))
+
+    threading.Thread(target=pick, daemon=True).start()
+    try:
+        res = q.get(timeout=600)
+    except queue.Empty:
+        raise HTTPException(408, "No folder chosen.")
+    if isinstance(res, Exception):
+        raise HTTPException(500, f"Folder picker unavailable: {res}")
+    return {"folder": res.replace("/", "\\") if res and __import__("os").name == "nt" else res}
 
 
 class RoutineBody(BaseModel):

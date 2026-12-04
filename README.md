@@ -24,6 +24,7 @@ projects and to-do list, and helps you plan your day. You can talk to him or typ
 | **Planning** | “Plan my day” — he combines free calendar slots, deadlines, priorities and estimates, proposes a timed plan and puts focus blocks in your calendar once you agree. |
 | **PC control** | “Open Spotify”, “open my invoices folder”, “pause the music”, “volume to 30%”. |
 | **Web & wake word** | “Hey JARVIS” opens a call · “What's the latest on…?”, “weather tomorrow?” (Google Search, with sources). |
+| **Claude agents** | “Get the agents to add a contact form to my website and test it” · “How are the agents doing?” · “Allow it” · “Create a specialist for SEO” — JARVIS supervises a team of Claude coding agents on your PC or in the cloud, using **your Claude subscription**. See [Claude agents](#claude-agents-supervised-coding-team). |
 | **Memory** | “Remember that I prefer meetings after 10am” · “Remember Pepper is my business partner” — remembered in every conversation. |
 | **Proactive** | Spoken reminder 10 minutes before each meeting, overdue-task awareness, morning briefing button. |
 
@@ -126,7 +127,7 @@ The ⚙ Settings window has a **search box** (type e.g. *voice*, *model*, *work 
 |---|---|
 | **Accounts** | Google accounts (personal / work), credentials |
 | **You** | Your name, how he addresses you, background, working hours, Memory |
-| **AI** | Brain and Live-call models, response speed, daily request limit |
+| **AI** | Brain and Live-call models, response speed, daily request limit, Claude agents (lead model, runs at once, approval wait) |
 | **Voice** | Voice engine and accent, interrupting, "Hey JARVIS" wake word, hang-up phrases |
 | **Automation** | Routines, PC control, approval before sending emails |
 | **System** | Updates, Usage & free tier, Diagnostics, notifications, clear conversation, shut down |
@@ -238,6 +239,65 @@ JARVIS can act on the computer he runs on — also when you ask from your phone:
 Safety: the file finder never runs programs or scripts (.exe, .bat, .ps1…) — apps open only through "open app".
 Turn the whole feature off in **Settings → Automation → PC control**.
 
+## Claude agents (supervised coding team)
+
+JARVIS can put a team of **Claude** agents to work on your projects: they read and change code, run tests,
+write docs and research — in the project's folder on your PC, or in the cloud on its GitHub repo. JARVIS is the
+supervisor: you brief him (voice, chat or the **Agents** panel), a **lead agent** plans the job, hands pieces to
+**specialists**, picks a model for each piece, checks the results and reports back. When a job needs expertise
+the team lacks, the lead **creates a new specialist** itself, and for big jobs it can start **parallel runs**.
+
+It runs on **Claude Code with your own Claude plan** (Pro, Max or Team) — no Anthropic API key and no API bill.
+Agent work counts towards your plan's usage limits, like using Claude Code yourself.
+
+### Set up (once, ~5 minutes)
+
+1. Install Claude Code on the PC — in PowerShell:
+   ```powershell
+   irm https://claude.ai/install.ps1 | iex
+   ```
+   [Git for Windows](https://git-scm.com/downloads/win) is recommended (without it agents use PowerShell for commands).
+2. Sign in with your Claude account — choose your **Claude subscription**, not the Console/API option:
+   ```powershell
+   claude auth login
+   ```
+3. In JARVIS: **Agents → Projects → Edit** on a project, pick its folder (**Browse…**), optionally add the GitHub
+   repo (`owner/name`) for cloud runs, and choose how much freedom agents get.
+
+The Agents panel shows **● Claude Code ready** when it's all working. (If you once set `ANTHROPIC_API_KEY` on
+your PC, don't worry — JARVIS removes it when starting agents so nothing is billed to the API.)
+
+### Using it
+
+- **Assign work:** “Jarvis, get the agents to fix the checkout bug in Shop and add a test for it” — or **+ Assign**
+  in the Agents panel (or 🤖 *Put agents on it* in a project's details). Leave *Who* on *Lead + team* and *Model* on
+  *Let the lead decide*.
+- **Watch:** each run shows what it's doing right now; tap it for the live log, the final report and a box to send
+  a follow-up (“also update the README”). Follow-ups continue the same conversation. **Stop** ends a run.
+- **Approve:** risky steps pause with **Allow / Always allow / Deny** (also on your phone, with a notification),
+  or say “allow it”. *Always allow* remembers that kind of step (e.g. `npm test …`) for that project — remove
+  remembered ones under Agents → Projects → Edit. A step nobody answers is skipped after 30 minutes (Settings → AI).
+- **Results** are written into the project's progress log; things only you can do (logins, purchases, decisions)
+  land on your to-do list.
+- **Cloud runs** (Where → *In the cloud*) start a Claude Code cloud session for the GitHub repo; it keeps going when
+  your PC is off. Open it from the run (claude.ai/code or the Claude app). Needs GitHub connected at claude.ai/code.
+
+**How much freedom** (per project):
+
+| Mode | File edits in the folder | Commands (tests, installs, git…) |
+|---|---|---|
+| Careful | ask you | ask you |
+| Builder (default) | automatic | ask you |
+| Autopilot | Claude's safety checker decides; risky ones still ask you | same |
+
+Agents work only inside the project folder and are told never to push, deploy, publish, spend money or delete data
+unless your brief says so. Keep projects in git so you can review and undo changes.
+
+**The team:** starter specialists are *planner* (opus), *coder*, *tester*, *reviewer*, *writer* (sonnet) and
+*researcher* (haiku). Edit them or add your own under **Agents → Team**; agents and JARVIS can add more. The lead
+uses haiku for quick chores, sonnet for most coding and opus for hard problems, to stretch your usage limit; set
+the lead's own model in Settings → AI → Claude agents (Opus by default).
+
 ## Using less (tokens & requests)
 
 Every message to JARVIS costs at least one Gemini request, and each one re-sends his instructions, his tool list and
@@ -289,6 +349,8 @@ you, and voice live in the dashboard's **Settings** panel.
   your Google token is `data/token.json`. Both are git-ignored — never share the `data` folder or `.env`.
 - Text you send, and email/calendar content JARVIS reads to answer you, is sent to the Gemini API to process.
 - The dashboard requires the access code; brute-force attempts are rate-limited.
+- Claude agents send the code they work on to Anthropic (under your Claude account's terms), like using Claude
+  Code yourself. They only work in folders you linked.
 - To revoke Google access at any time: Settings → Accounts → Disconnect, and/or https://myaccount.google.com/permissions.
 
 ## Troubleshooting
@@ -304,6 +366,9 @@ you, and voice live in the dashboard's **Settings** panel.
 | No sound on phone | Tap the screen once (browsers block audio until you interact), check media volume. |
 | Gemini 429 / quota errors | Free-tier limit reached; wait a minute or enable billing in AI Studio. TTS has the tightest limits — switch voice to *Microsoft neural en-GB* to save quota. |
 | Port 8765 in use | Change `PORT` in `.env`. |
+| Agents panel: “Claude Code isn't installed” but it is | Settings → AI → Claude agents → paste the full path (e.g. `C:\Users\you\.local\bin\claude.exe`; find it with `where claude`). |
+| Agent run “Usage limit” | Your Claude plan's limit was reached; send a follow-up after it resets to continue. |
+| Agent run stopped after restarting JARVIS | Open it and send “continue” — it picks up the same conversation. |
 | “Git is not installed” when updating | Double-click `update.bat` once — it installs Git — then try again. |
 
 ## Project layout
@@ -317,6 +382,8 @@ jarvis/google_services.py   Calendar & Gmail tools, OAuth
 jarvis/projects.py    projects, tasks, progress log, long-term memory
 jarvis/voice.py       Gemini transcription, British TTS (Gemini / Edge / device)
 jarvis/server.py      FastAPI API + streaming chat
+jarvis/claude_agents.py  Claude agents: projects ⇄ folders, team, runs (Claude Code), approvals
+jarvis/agent_bridge.py   small MCP server Claude Code starts per run (approvals, new specialists, progress)
 web/                  dashboard (HTML/CSS/JS, installable PWA)
 data/                 your private data (git-ignored)
 ```

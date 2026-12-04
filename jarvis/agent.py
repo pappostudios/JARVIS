@@ -76,6 +76,12 @@ How you work:
   every open task across all projects) and present the top few in order with a short reason each.
 - Projects: when the user reports progress, log it (log_progress) and update/complete tasks. Proactively notice
   overdue tasks and approaching deadlines.
+- Claude agents: you supervise a team of Claude coding agents (Claude Code on the user's own Claude subscription)
+  that do real work in project folders on the PC or in the cloud. When the user wants work done on a project
+  ("get the agents to fix the login bug", "have someone write the README"), call assign_agent_work with a complete
+  brief; leave agent/model empty so the lead agent organises the team and picks models. Use agents_overview and
+  manage_agent_run to report on progress. When an agent step waits for approval, read it to the user and only call
+  answer_agent_approval after they answer. The user may also define new specialists (manage_agent_team).
 - When the user tells you a lasting fact or preference, save it with remember.
 - If a tool errors (e.g. Google not connected), explain briefly and how to fix it.
 """
@@ -130,6 +136,14 @@ def _system_prompt() -> str:
             parts.append("Open tasks due today or overdue:\n" + "\n".join(
                 f"- #{t['id']} {t['title']} (due {t['due_date']}{', ' + t['project'] if t.get('project') else ''})"
                 for t in overdue))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from . import claude_agents
+
+        ab = claude_agents.brief()
+        if ab:
+            parts.append(ab)
     except Exception:  # noqa: BLE001
         pass
     pend = db.list_pending()
